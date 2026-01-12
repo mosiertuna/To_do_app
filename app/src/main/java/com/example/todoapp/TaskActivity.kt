@@ -1,10 +1,15 @@
 package com.example.todoapp
 
+import android.app.AlarmManager
 import android.app.DatePickerDialog
+import android.app.PendingIntent
 import android.app.TimePickerDialog
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
@@ -16,6 +21,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 const val DB_NAME = "todo.db"
+const val PREFS_NAME = "todo_prefs"
+const val CATEGORIES_KEY = "categories"
 
 class TaskActivity : AppCompatActivity(), View.OnClickListener {
 
@@ -27,8 +34,7 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
     var finalDate = 0L
     var finalTime = 0L
 
-
-    private val labels = arrayListOf("Personal", "Business", "Insurance", "Shopping", "Banking")
+    private val labels = arrayListOf<String>()
 
     private lateinit var titleInpLay: TextInputLayout
     private lateinit var taskInpLay: TextInputLayout
@@ -37,6 +43,7 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
     private lateinit var timeInptLay: TextInputLayout
     private lateinit var spinnerCategory: Spinner
     private lateinit var saveBtn: MaterialButton
+    private lateinit var imgAddCategory: ImageView
 
     val db by lazy {
         AppDatabase.getDatabase(this)
@@ -53,12 +60,14 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
         timeInptLay = findViewById(R.id.timeInptLay)
         spinnerCategory = findViewById(R.id.spinnerCategory)
         saveBtn = findViewById(R.id.saveBtn)
+        imgAddCategory = findViewById(R.id.imgAddCategory)
 
         dateEdt.setOnClickListener(this)
         timeEdt.setOnClickListener(this)
         saveBtn.setOnClickListener(this)
+        imgAddCategory.setOnClickListener(this)
 
-
+        loadCategories()
         setUpSpinner()
     }
 
@@ -69,6 +78,20 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
         labels.sort()
 
         spinnerCategory.adapter = adapter
+    }
+
+    private fun loadCategories() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val categoriesSet = prefs.getStringSet(CATEGORIES_KEY, setOf("Personal", "Business", "Insurance", "Shopping", "Banking"))
+        labels.clear()
+        labels.addAll(categoriesSet ?: setOf("Personal", "Business", "Insurance", "Shopping", "Banking"))
+    }
+
+    private fun saveCategories() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        editor.putStringSet(CATEGORIES_KEY, labels.toSet())
+        editor.apply()
     }
 
     override fun onClick(v: View) {
@@ -82,8 +105,32 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
             R.id.saveBtn -> {
                 saveTodo()
             }
+            R.id.imgAddCategory -> {
+                showAddCategoryDialog()
+            }
         }
 
+    }
+
+    private fun showAddCategoryDialog() {
+        val builder = AlertDialog.Builder(this)
+        builder.setTitle("Add New Category")
+
+        val input = EditText(this)
+        input.hint = "Enter category name"
+        builder.setView(input)
+
+        builder.setPositiveButton("Add") { dialog, which ->
+            val newCategory = input.text.toString().trim()
+            if (newCategory.isNotEmpty() && !labels.contains(newCategory)) {
+                labels.add(newCategory)
+                saveCategories()
+                setUpSpinner()
+            }
+        }
+        builder.setNegativeButton("Cancel") { dialog, which -> dialog.cancel() }
+
+        builder.show()
     }
 
     private fun saveTodo() {
@@ -102,6 +149,10 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
                         finalTime
                     )
                 )
+            }
+            // Set alarm if date and time are set
+            if (finalDate > 0 && finalTime > 0) {
+                setAlarm(title, description, finalDate + finalTime, id.toInt())
             }
             finish()
         }
@@ -163,6 +214,17 @@ class TaskActivity : AppCompatActivity(), View.OnClickListener {
 
         timeInptLay.visibility = View.VISIBLE
 
+    }
+
+    private fun setAlarm(title: String, description: String, timeInMillis: Long, requestCode: Int) {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(this, AlarmReceiver::class.java).apply {
+            putExtra("title", title)
+            putExtra("description", description)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(this, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent)
     }
 
 }
