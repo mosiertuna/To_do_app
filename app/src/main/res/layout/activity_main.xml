@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/light_blue" tools:context=".MainActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" app:titleTextColor="@android:color/white" app:title="Todo" android:background="?attr/colorPrimary" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" app:titleTextColor="@android:color/white" app:title="Todo" android:background="@color/dark_blue" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 
     <androidx.recyclerview.widget.RecyclerView android:layout_below="@+id/toolbar" android:id="@+id/todoRv" tools:itemCount="3" android:padding="8dp" tools:listitem="@layout/item_todo" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 
